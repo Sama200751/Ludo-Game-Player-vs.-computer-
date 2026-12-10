@@ -40,9 +40,9 @@ CENTER = (7, 7)
 # added at 2:24pm 9/12
 HOME_SPOTS = {
     "red":    [(6.85, 6.7), (7.15, 6.7), (6.55, 6.65), (7.45, 6.65)],
-    "green":  [(6.7, 6.85), (6.7, 7.15), (6.65, 6.55), (6.65, 7.45)],
+    "green":  [(6.3, 7.0), (6.75, 7.0), (6.55, 6.65), (6.55, 7.35)],
     "yellow": [(6.85, 8.3), (7.15, 8.3), (6.55, 8.35), (7.45, 8.35)],
-    "blue":   [(8.3, 6.85), (8.3, 7.15), (8.35, 6.55), (8.35, 7.45)],
+    "blue":   [(8.7, 7.0), (8.25, 7.0), (8.45, 6.65), (8.45, 7.35)],
 }
 
 START_CELLS = {
@@ -158,7 +158,11 @@ def draw_pawns(c, pieces):
     for pawn in pieces:
         groups.setdefault((pawn[0], pawn[1]), []).append(pawn)
     for (row, col), pawns in groups.items():
-        if len(pawns) == 1:
+        in_triangle = (row != int(row)) or (col != int(col))
+        if in_triangle:
+            for (r, cc, color, number) in pawns:
+                draw_pawn(c, r, cc, color, number, radius=7)
+        elif len(pawns) == 1:
             draw_pawn(c, *pawns[0])
         else:
             for k, (r, cc, color, number) in enumerate(

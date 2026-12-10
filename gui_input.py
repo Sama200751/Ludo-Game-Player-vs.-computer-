@@ -322,6 +322,8 @@ PIPS = {
 }
 
 BOARD = 15 * Cell
+BG = "#1f3a93"          # blue background
+
 
 class RealLudoGUI:
     def __init__(self, root, state, get_legal_moves, apply_move,
@@ -341,39 +343,55 @@ class RealLudoGUI:
 
         root.title("Ludo")
         root.resizable(False, False)
-        # board
-        self.canvas = tk.Canvas(root, width=BOARD, height=BOARD,
-                                highlightthickness=0)
-        self.canvas.pack()
+        root.configure(bg=BG)
+
+        # board (white frame around it)
+        self.canvas = tk.Canvas(root, width=BOARD, height=BOARD, bg=BG,
+                                highlightthickness=4,
+                                highlightbackground="white")
+        self.canvas.pack(padx=14, pady=(14, 0))
+
         # bottom bar: dice + message
-        bar = tk.Frame(root, height=110)
+        bar = tk.Frame(root, height=110, bg=BG)
         bar.pack(fill="x", pady=6)
-        self.dice_canvas = tk.Canvas(bar, width=90, height=90,
+        self.dice_canvas = tk.Canvas(bar, width=90, height=90, bg=BG,
                                      highlightthickness=0, cursor="hand2")
         self.dice_canvas.pack(side="left", padx=25)
         self.message = tk.Label(bar, text="", font=("Arial", 16, "bold"),
-                                anchor="w")
+                                anchor="w", bg=BG, fg="white")
         self.message.pack(side="left", padx=10)
+
         self.canvas.bind("<Button-1>", self.on_board_click)
         self.dice_canvas.bind("<Button-1>", lambda e: self.roll_dice())
         draw(self.canvas, self.state)
         self.show_dice(None)
         self.say("Your turn: click the dice")
-        #dice display
+
+    # ---------------------------------------------------------- dice
+    def _round_rect(self, c, x1, y1, x2, y2, r, fill, outline="", width=1):
+        pts = [x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r,
+               x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
+               x1, y2, x1, y2 - r, x1, y1 + r, x1, y1]
+        c.create_polygon(pts, smooth=True, fill=fill,
+                         outline=outline, width=width)
+
     def show_dice(self, value):
         d = self.dice_canvas
         d.delete("all")
-        d.create_rectangle(10, 10, 86, 86, fill="#bbbbbb", outline="")
-        d.create_rectangle(4, 4, 80, 80, fill="white",
-                           outline="#222", width=3)
+        # shadow
+        self._round_rect(d, 10, 10, 86, 86, 14, "#0d1b4a")
+        # ivory body
+        self._round_rect(d, 4, 4, 80, 80, 14, "#f3ecd8",
+                         outline="#222", width=3)
         if value is None:
             d.create_text(42, 42, text="ROLL", font=("Arial", 14, "bold"),
-                          fill="#888")
+                          fill="#999")
             return
         for cx, cy in PIPS[value]:
             x, y = 16 + cx * 26, 16 + cy * 26
-            color = "#c0281c" if value == 1 else "#222"
-            d.create_oval(x - 7, y - 7, x + 7, y + 7, fill=color, outline="")
+            color = "#c0281c" if value == 1 else "#111"
+            d.create_oval(x - 7, y - 7, x + 7, y + 7,
+                          fill=color, outline="")
 
     def animate_dice(self, final_value, on_done, frames=9):
         def tick(n):
@@ -388,6 +406,7 @@ class RealLudoGUI:
     def say(self, text):
         self.message.config(text=text)
 
+    # ---------------------------------------------------------- board
     def refresh(self, highlight=False):
         draw(self.canvas, self.state)
         if highlight:
@@ -400,6 +419,7 @@ class RealLudoGUI:
                                         outline="black", width=3,
                                         dash=(4, 2))
 
+    # ---------------------------------------------------------- human
     def roll_dice(self):
         if (self.busy or self.game_over or self.legal_moves
                 or self.state["current_player"] != "human"
@@ -435,6 +455,7 @@ class RealLudoGUI:
                 self.execute_move("human", i)
                 return
 
+    # ---------------------------------------------------------- moves
     def execute_move(self, player, pawn_index):
         self.busy = True
         old_state = self.state
@@ -442,6 +463,7 @@ class RealLudoGUI:
         new_state = self.apply_move(self.copy_state(old_state), player,
                                     pawn_index, old_state["dice"])
         target = new_state["pawns"][player][pawn_index]
+
         def finished():
             self.state = new_state
             self.state["dice"] = None
@@ -461,6 +483,7 @@ class RealLudoGUI:
 
         animate_move(self.root, self.canvas, old_state, player,
                      pawn_index, target, on_done=finished)
+
     def finish_no_moves(self):
         self.state = self.pass_turn(self.copy_state(self.state))
         self.state["dice"] = None
@@ -472,7 +495,8 @@ class RealLudoGUI:
             self.root.after(800, self.computer_turn)
         else:
             self.say("Your turn: click the dice")
-        #computer turn
+
+    # ---------------------------------------------------------- computer
     def computer_turn(self):
         if (self.busy or self.game_over
                 or self.state["current_player"] != "computer"):
@@ -494,5 +518,7 @@ class RealLudoGUI:
             self.say("Computer rolled %d" % value)
             self.root.after(600, lambda: self.execute_move("computer", pawn))
         self.animate_dice(value, after)
+
+
 # Use the real-Ludo look. Delete this line to go back to the old side-panel GUI.
 LudoGUI = RealLudoGUI
