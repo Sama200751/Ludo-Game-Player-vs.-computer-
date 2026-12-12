@@ -436,13 +436,18 @@ class RealLudoGUI:
                 self.say("Rolled %d: no legal move" % value)
                 self.root.after(1000, self.finish_no_moves)
                 return
+            if len(legal) == 1:
+                # only one possible pawn: move it automatically
+                self.legal_moves = []
+                self.say("Rolled %d: moving your only pawn" % value)
+                self.root.after(250, lambda: self.execute_move("human", legal[0]))
+                return
             self.legal_moves = list(legal)
             self.busy = False
             self.refresh(highlight=True)
             self.say("Rolled %d: click a pawn" % value)
 
         self.animate_dice(value, after)
-
     def on_board_click(self, event):
         if self.busy or not self.legal_moves:
             return
