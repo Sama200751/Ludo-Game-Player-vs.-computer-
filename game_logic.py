@@ -78,19 +78,22 @@ def get_winner(state):
 
 
 def _capture_at(state, player, steps):
+    """Return True if at least one opponent pawn was captured."""
     position = get_global_position(player, steps)
     if position is None or is_safe_zone(position):
-        return
+        return False
     opponent = get_opponent(player)
+    captured = False
     for i, opponent_steps in enumerate(state["pawns"][opponent]):
         # Only shared-track pawns can be captured; home lanes are protected.
         if get_global_position(opponent, opponent_steps) == position:
             state["pawns"][opponent][i] = BASE_POSITION
+            captured = True
+    return captured
 
-
-def _finish_turn(state, player, dice):
-    state["current_player"] = player if dice == 6 else get_opponent(player)
-
+def _finish_turn(state, player, dice, extra=False):
+    keep = dice == 6 or extra
+    state["current_player"] = player if keep else get_opponent(player)
 
 def apply_move(state, player, pawn_index, dice):
     """Apply a legal move in place and return the same state."""
@@ -100,13 +103,13 @@ def apply_move(state, player, pawn_index, dice):
         raise ValueError("pawn_index is not a legal move for this roll")
     destination = get_new_steps(state["pawns"][player][pawn_index], dice)
     state["pawns"][player][pawn_index] = destination
-    _capture_at(state, player, destination)
+    captured = _capture_at(state, player, destination)
     state["dice"] = dice
     state["winner"] = get_winner(state)
     if state["winner"] is None:
-        _finish_turn(state, player, dice)
+        _finish_turn(state, player, dice,
+                     extra=captured or destination == HOME_POSITION)
     return state
-
 
 def pass_turn(state, player, dice):
     """Pass after a roll with no legal moves; a six grants another roll."""
