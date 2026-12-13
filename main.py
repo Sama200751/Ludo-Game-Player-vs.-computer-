@@ -1,4 +1,3 @@
-
 import tkinter as tk
 
 from game_logic import (new_game, get_legal_moves, apply_move as rules_apply,

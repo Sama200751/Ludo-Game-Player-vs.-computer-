@@ -45,25 +45,18 @@ def get_new_steps(steps, dice):
     return destination if destination <= HOME_POSITION else None
 
 
-def is_self_stacking(player, pawns, pawn_index, new_steps):
-    position = get_global_position(player, new_steps)
-    if position is None or is_safe_zone(position):
-        return False
-    return any(i != pawn_index and steps == new_steps
-               for i, steps in enumerate(pawns))
-
-
 def get_legal_moves(state, player, dice):
+    """Return indices of pawns that can move.
+
+    Two pawns of the same player MAY share a square (stacking is allowed).
+    """
     if player not in PLAYERS:
         raise ValueError("player must be 'human' or 'computer'")
     if state.get("winner") is not None:
         return []
-    pawns = state["pawns"][player]
     moves = []
-    for i, steps in enumerate(pawns):
-        destination = get_new_steps(steps, dice)
-        if destination is not None and not is_self_stacking(
-                player, pawns, i, destination):
+    for i, steps in enumerate(state["pawns"][player]):
+        if get_new_steps(steps, dice) is not None:
             moves.append(i)
     return moves
 
